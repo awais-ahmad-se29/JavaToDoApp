@@ -1,7 +1,0 @@
-ID:d6da6d2c-ab72-408d-aa17-787f99f685d8
-TITLE:CC Project
-DUE:2025-11-24T23:59:59
-LASTEDIT:1762796776661
-BODY:
-CC Lab project is to be submitted and it must be working and functional.
-===TASK-END===

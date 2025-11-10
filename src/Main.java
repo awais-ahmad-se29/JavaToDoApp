@@ -6,19 +6,17 @@ import javafx.collections.*;
 import javafx.geometry.*;
 import javafx.scene.*;
 import javafx.scene.control.*;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Line;
 import javafx.scene.text.*;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class Main extends Application {
     private Stage primary;
@@ -33,6 +31,7 @@ public class Main extends Application {
         Storage.ensureDataDir();
         tasks.addAll(Storage.loadAll());
 
+        // Initial Scene (not shown, but still CSS applied)
         StackPane root = new StackPane();
         TextArea textArea = new TextArea();
         root.getChildren().add(textArea);
@@ -40,17 +39,21 @@ public class Main extends Application {
         scene.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
         stage.setScene(scene);
 
-
+        // Splash Scene
         Scene splash = makeSplashScene();
-        primary.setScene(splash);
         splash.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+        primary.setScene(splash);
         primary.setTitle("Todo App");
         primary.setWidth(900); primary.setHeight(600);
         primary.show();
 
         // show splash for 4 seconds then show main
         PauseTransition pt = new PauseTransition(Duration.seconds(4));
-        pt.setOnFinished(e -> primary.setScene(makeMainScene()));
+        pt.setOnFinished(e -> {
+            Scene main = makeMainScene();
+            main.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+            primary.setScene(main);
+        });
         pt.play();
 
         startDueChecker();
@@ -67,21 +70,29 @@ public class Main extends Application {
         subtitle.setFont(Font.font(18));
         box.getChildren().addAll(title, subtitle);
         root.getChildren().add(box);
-        return new Scene(root);
+        Scene sc = new Scene(root);
+        sc.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+        return sc;
     }
 
     private Scene makeMainScene(){
         BorderPane root = new BorderPane();
-        root.setStyle("-fx-background-color: #FFF9C4;");
+        root.getStyleClass().add("root"); // apply CSS root style
 
-        // top bar with filters
-        HBox topbar = new HBox();
+        // top bar with filter label and dropdown
+        HBox topbar = new HBox(8);
         topbar.setPadding(new Insets(12));
         topbar.setAlignment(Pos.CENTER_RIGHT);
+
+        Label filterLabel = new Label("Filter:");
+        filterLabel.setFont(Font.font("Segoe UI", FontWeight.SEMI_BOLD, 14));
+        filterLabel.setTextFill(Color.web("#4d3b00"));
+
         filterBox = new ComboBox<>(FXCollections.observableArrayList("last edited","least time remaining","most time remaining","no due date"));
         filterBox.setValue("least time remaining");
         filterBox.setOnAction(e -> refreshListViews());
-        topbar.getChildren().add(filterBox);
+
+        topbar.getChildren().addAll(filterLabel, filterBox);
         root.setTop(topbar);
 
         // center lists
@@ -90,21 +101,22 @@ public class Main extends Application {
         listsContainer = new VBox(12);
         listsContainer.setPadding(new Insets(18));
         sp.setContent(listsContainer);
+        sp.setStyle("-fx-background-color: transparent;"); // allow CSS background to show
         root.setCenter(sp);
 
         // right-bottom floating '+' button
         StackPane bottomPane = new StackPane();
         bottomPane.setPadding(new Insets(12));
 
+        // + button
         Button add = new Button("+");
         add.setFont(Font.font(24));
         add.setPrefSize(64, 64);
 
-// Rounded-square button style
         add.setStyle(
                 "-fx-background-color: #FFC107;" +
-                        "-fx-background-radius: 25px;" +       // <--- Controls smoothness (corner roundness)
-                        "-fx-border-radius: 12px;" +           // <--- Keep this same as background-radius
+                        "-fx-background-radius: 25px;" +
+                        "-fx-border-radius: 12px;" +
                         "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 8, 0, 0, 4);" +
                         "-fx-cursor: hand;"
         );
@@ -114,10 +126,40 @@ public class Main extends Application {
         bottomPane.getChildren().add(add);
         root.setBottom(bottomPane);
 
+        // Power Button (red, left-bottom)
+        Button power = new Button();
+        power.setPrefSize(64, 64);
+        power.setStyle(
+                "-fx-background-color: #E53935;" +
+                        "-fx-background-radius: 25px;" +
+                        "-fx-border-radius: 12px;" +
+                        "-fx-cursor: hand;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 8, 0, 0, 4);"
+        );
+
+// Create the "power" symbol using shapes
+        Circle outer = new Circle(16, Color.TRANSPARENT);
+        outer.setStroke(Color.WHITE);
+        outer.setStrokeWidth(3);
+
+        Line line = new Line(0, -12, 0, -4);
+        line.setStroke(Color.WHITE);
+        line.setStrokeWidth(3);
+
+        StackPane symbol = new StackPane(outer, line);
+        symbol.setPrefSize(64, 64);
+
+        power.setGraphic(symbol);
+        power.setOnAction(e -> Platform.exit());
+        StackPane.setAlignment(power, Pos.BOTTOM_LEFT);
+        bottomPane.getChildren().add(power);
+
 
         refreshListViews();
 
-        return new Scene(root);
+        Scene main = new Scene(root, 900, 600);
+        main.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+        return main;
     }
 
     private void refreshListViews(){
@@ -127,12 +169,11 @@ public class Main extends Application {
             nothing.setFont(Font.font(18));
             nothing.setTextAlignment(TextAlignment.CENTER);
             VBox.setMargin(nothing, new Insets(50));
-            nothing.setAlignment(Pos.CENTER); // centers text within the label
-            listsContainer.setAlignment(Pos.CENTER); // centers the label within VBox
+            nothing.setAlignment(Pos.CENTER);
+            listsContainer.setAlignment(Pos.CENTER);
             listsContainer.getChildren().add(nothing);
             return;
         }
-
 
         List<Task> ordered = new ArrayList<>(tasks);
         String f = filterBox.getValue();
@@ -146,7 +187,12 @@ public class Main extends Application {
             LocalDateTime d = t.getDueAsDateTime();
             return d==null ? LocalDateTime.MIN : d;
         }).reversed();
-        else if("no due date".equals(f)) comp = Comparator.<Task, Boolean>comparing(t-> t.hasDue()).thenComparingLong(Task::getLastEdited).reversed();
+        else if("no due date".equals(f)) {
+            comp = Comparator
+                    .comparing(Task::hasDue) // false (no due) first, true (has due) later
+                    .thenComparing(Comparator.comparingLong(Task::getLastEdited).reversed());
+        }
+
         ordered.sort(comp);
 
         for(Task t: ordered){
@@ -191,10 +237,16 @@ public class Main extends Application {
         TextArea ta = new TextArea(t.getBody());
         ta.setEditable(false);
         ta.setWrapText(true);
+
+        // ✅ Apply CSS to TextArea automatically
+        ta.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+
         VBox top = new VBox(6, title, new Text(t.hasDue()?"Due: "+t.getDue():""));
         root.setTop(top);
         root.setCenter(ta);
-        s.setScene(new Scene(root,600,400));
+        Scene sc = new Scene(root,600,400);
+        sc.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+        s.setScene(sc);
         s.setTitle("View - "+t.getTitle());
         s.show();
     }
@@ -204,12 +256,17 @@ public class Main extends Application {
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(12));
         TextField titleField = new TextField();
-        titleField.setPromptText("Title (first line)");
+        titleField.setPromptText("Title");
         titleField.setFont(Font.font(16));
+        titleField.getStyleClass().add("title");
         TextField dueField = new TextField();
         dueField.setPromptText("Due (yyyy-MM-dd'T'HH:mm:ss) - optional");
+        dueField.getStyleClass().add("due");
         TextArea body = new TextArea();
         body.setPromptText("Write tasks here. Each line can be a sub-task.");
+
+        // ✅ Apply CSS to editor TextArea
+        body.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
 
         if(t!=null){
             titleField.setText(t.getTitle());
@@ -231,7 +288,6 @@ public class Main extends Application {
                 t.setDue(due);
                 t.setBody(b);
                 Storage.saveTask(t);
-                // update tasks list to trigger UI
                 tasks.removeIf(x->x.getId().equals(t.getId()));
                 tasks.add(t);
             }
@@ -242,6 +298,7 @@ public class Main extends Application {
         VBox v = new VBox(8, titleField, dueField, body, save);
         root.setCenter(v);
         Scene sc = new Scene(root,700,500);
+        sc.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
         s.setScene(sc);
         s.setTitle(t==null?"Create List":"Edit List");
         s.show();
@@ -259,13 +316,11 @@ public class Main extends Application {
         });
     }
 
-    // due checker shows 15s prompt on left-bottom asking if task was done when the due time passes
     private void startDueChecker(){
         TimelineChecker checker = new TimelineChecker();
         checker.start();
     }
 
-    // internal due-checker using a separate Timer
     private class TimelineChecker {
         private Timer timer = new Timer(true);
         private Set<String> prompted = new HashSet<>();
