@@ -1,0 +1,54 @@
+/* -----------------------------
+   Notepad Yellow Theme
+   ----------------------------- */
+
+.root {
+    -fx-background-color: linear-gradient(to bottom, #fff9e6, #fff2cc);
+}
+
+/* Base look for all text areas */
+.text-area {
+    -fx-background-color: transparent, transparent, linear-gradient(to bottom, #fff9e6 0%, #fff2cc 100%);
+    -fx-control-inner-background: linear-gradient(to bottom, #fff9e6 0%, #fff2cc 100%);
+    -fx-text-fill: #4d3b00;
+    -fx-font-family: "Segoe UI", sans-serif;
+    -fx-font-size: 14px;
+    -fx-border-color: #e6d07c;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8;
+    -fx-highlight-fill: #fff1b5;
+}
+
+/* Make faint horizontal lines like a notebook */
+.text-area .content {
+    -fx-background-image:
+            repeating-linear-gradient(
+                    to bottom,
+                    transparent 0px,
+                    transparent 22px,
+                    rgba(0,0,0,0.05) 23px
+            );
+    -fx-background-repeat: repeat-y;
+    -fx-background-position: left top;
+}
+
+/* Title text field (larger font) */
+.text-field.title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-background-color: linear-gradient(to bottom, #fff6c9, #fff1b3);
+    -fx-border-color: #e6d07c;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+/* Due date text field (medium font) */
+.text-field.due {
+    -fx-font-size: 14px;
+    -fx-text-fill: #7a6a00;
+    -fx-background-color: linear-gradient(to bottom, #fff9dc, #fff2bb);
+    -fx-border-color: #e6d07c;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}

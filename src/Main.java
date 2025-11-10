@@ -33,8 +33,17 @@ public class Main extends Application {
         Storage.ensureDataDir();
         tasks.addAll(Storage.loadAll());
 
+        StackPane root = new StackPane();
+        TextArea textArea = new TextArea();
+        root.getChildren().add(textArea);
+        Scene scene = new Scene(root, 600, 400);
+        scene.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
+        stage.setScene(scene);
+
+
         Scene splash = makeSplashScene();
         primary.setScene(splash);
+        splash.getStylesheets().add(getClass().getResource("/resources/style.css").toExternalForm());
         primary.setTitle("Todo App");
         primary.setWidth(900); primary.setHeight(600);
         primary.show();
